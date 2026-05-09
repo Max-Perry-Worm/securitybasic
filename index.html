@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+      margin-top: 20px;
+      background: black;
+    }
+
+    button, input {
+      padding: 12px;
+      font-size: 16px;
+      margin: 8px;
+      border-radius: 8px;
+      border: none;
+    }
+
+    button {
+      cursor: pointer;
+    }
+
+    #roomDisplay {
+      margin-top: 15px;
+      font-size: 18px;
+      word-break: break-all;
+    }
+  </style>
+</head>
+<body>
+
+  <h1>Live Camera Stream</h1>
+
+  <button id="hostBtn">Start Camera</button>
+
+  <br>
+
+  <input id="roomInput" placeholder="Enter Room ID">
+  <button id="joinBtn">Watch Stream</button>
+
+  <div id="roomDisplay"></div>
+
+  <video id="video" autoplay playsinline controls></video>
+
+  <script>
+    const video = document.getElementById('video');
+    const hostBtn = document.getElementById('hostBtn');
+    const joinBtn = document.getElementById('joinBtn');
+    const roomInput = document.getElementById('roomInput');
+    const roomDisplay = document.getElementById('roomDisplay');
+
+    let peer;
+    let localStream;
+
+    hostBtn.onclick = async () => {
+      localStream = await navigator.mediaDevices.getUserMedia({
+        video: true,
+        audio: true
+      });
+
+      video.srcObject = localStream;
+
+      peer = new Peer();
+
+      peer.on('open', (id) => {
+        roomDisplay.innerHTML = `Room ID: <b>${id}</b>`;
+      });
+
+      peer.on('call', (call) => {
+        call.answer(localStream);
+      });
+    };
+
+    joinBtn.onclick = async () => {
+      const roomId = roomInput.value.trim();
+
+      if (!roomId) {
+        alert('Enter a Room ID');
+        return;
+      }
+
+      peer = new Peer();
+
+      peer.on('open', () => {
+        const call = peer.call(roomId, new MediaStream());
+
+        call.on('stream', (remoteStream) => {
+          video.srcObject = remoteStream;
+        });
+      });
+    };
+  </script>
+
+</body>
+</html>
